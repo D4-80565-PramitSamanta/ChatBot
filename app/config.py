@@ -27,7 +27,7 @@ class Config:
     COMPLETE_DOCS_PATH = "complete-documentation.json"
     
     # Server Configuration
-    HOST = "0.0.0.0"
-    PORT = 8080
+    HOST = os.getenv("HOST", "0.0.0.0")
+    PORT = int(os.getenv("PORT", 8080))
 
 config = Config()

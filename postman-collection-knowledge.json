@@ -1,0 +1,498 @@
+{
+  "postman_collection_apis": {
+    "title": "ZentrumHub API Collection - Complete Reference",
+    "description": "Complete API reference extracted from official Postman collection for ZentrumHub hotel booking platform",
+    "base_urls": {
+      "hotel_api": "https://nexus.prod.zentrumhub.com/api/hotel",
+      "content_api": "https://nexus.prod.zentrumhub.com/api/content",
+      "autosuggest_api": "https://autosuggest.travel.zentrumhub.com/api/locations"
+    },
+    "apis": {
+      "autosuggest_location": {
+        "title": "Autosuggest Location API",
+        "method": "GET",
+        "endpoint": "{{AutosuggestURL}}/locationcontent/autosuggest",
+        "full_url": "https://autosuggest.travel.zentrumhub.com/api/locations/locationcontent/autosuggest",
+        "parameters": {
+          "term": {
+            "type": "query",
+            "required": true,
+            "description": "Search term for location suggestions",
+            "example": "dubai"
+          }
+        },
+        "description": "Get location suggestions based on search term"
+      },
+      "location_details": {
+        "title": "Location Details API",
+        "method": "GET",
+        "endpoint": "{{AutosuggestURL}}/locationcontent/location/{locationId}",
+        "full_url": "https://autosuggest.travel.zentrumhub.com/api/locations/locationcontent/location/{locationId}",
+        "parameters": {
+          "locationId": {
+            "type": "path",
+            "required": true,
+            "description": "Location ID from autosuggest response"
+          },
+          "getSublocations": {
+            "type": "query",
+            "required": false,
+            "description": "Whether to include sub-locations",
+            "example": "false"
+          }
+        },
+        "description": "Get detailed information about a specific location"
+      },
+      "hotel_content": {
+        "title": "Get Hotel Content API",
+        "method": "POST",
+        "endpoint": "{{DemoContentURL}}/hotelcontent/getHotelContent",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/content/hotelcontent/getHotelContent",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "body_example": {
+          "hotelIds": ["{{hotelId}}"],
+          "channelId": "{{channelId}}",
+          "culture": "en-US",
+          "contentFields": ["All"]
+        },
+        "description": "Get comprehensive hotel content including facilities, images, and details"
+      },
+      "search_init_async": {
+        "title": "Hotel Search Init (Async) API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/availability/init",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/availability/init",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "body_example": {
+          "channelId": "{{channelId}}",
+          "currency": "USD",
+          "culture": "en-US",
+          "checkIn": "2025-05-15",
+          "checkOut": "2025-05-16",
+          "occupancies": [{"numOfAdults": 2, "childAges": []}],
+          "circularRegion": {
+            "centerLat": "{{circularLat}}",
+            "centerLong": "{{circularLong}}",
+            "radiusInKm": 30
+          },
+          "nationality": "US",
+          "countryOfResidence": "US",
+          "destinationCountryCode": "US",
+          "travelPurpose": "Leisure"
+        },
+        "description": "Initialize hotel availability search and get search token"
+      },
+      "search_results_async": {
+        "title": "Hotel Search Results (Async) API",
+        "method": "GET",
+        "endpoint": "{{DemoHotelURL}}/availability/async/{{token}}/results",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/availability/async/{token}/results",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "token": {
+            "type": "path",
+            "required": true,
+            "description": "Search token from init API"
+          },
+          "nextResultsKey": {
+            "type": "query",
+            "required": false,
+            "description": "Key for pagination"
+          }
+        },
+        "description": "Get hotel search results using search token"
+      },
+      "search_blocking": {
+        "title": "Hotel Search (Blocking) API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/availability",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/availability",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "body_example": {
+          "channelId": "{{channelId}}",
+          "currency": "USD",
+          "culture": "en-US",
+          "checkIn": "2025-05-15",
+          "checkOut": "2025-05-16",
+          "occupancies": [{"numOfAdults": 2, "childAges": []}],
+          "circularRegion": {
+            "centerLat": "{{circularLat}}",
+            "centerLong": "{{circularLong}}",
+            "radiusInKm": 30
+          },
+          "nationality": "US",
+          "countryOfResidence": "US",
+          "destinationCountryCode": "US",
+          "travelPurpose": "Leisure"
+        },
+        "description": "Blocking hotel availability search that returns results immediately"
+      },
+      "rooms_and_rates": {
+        "title": "Rooms and Rates API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/{{hotelId}}/roomsandrates/{{token}}",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/{hotelId}/roomsandrates/{token}",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "hotelId": {
+            "type": "path",
+            "required": true,
+            "description": "Hotel ID from search results"
+          },
+          "token": {
+            "type": "path",
+            "required": true,
+            "description": "Search token"
+          }
+        },
+        "body_example": {
+          "searchSpecificProviders": false
+        },
+        "description": "Get detailed room and rate information for a specific hotel"
+      },
+      "direct_rooms_and_rates": {
+        "title": "Direct Rooms and Rates API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/{{hotelId}}/roomsandrates",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/{hotelId}/roomsandrates",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "hotelId": {
+            "type": "path",
+            "required": true,
+            "description": "Hotel ID"
+          }
+        },
+        "body_example": {
+          "channelId": "{{channelId}}",
+          "currency": "USD",
+          "culture": "en-US",
+          "checkIn": "2025-05-15",
+          "checkOut": "2025-05-16",
+          "occupancies": [{"numOfAdults": 2, "childAges": []}],
+          "nationality": "US",
+          "countryOfResidence": "US",
+          "destinationCountryCode": "US",
+          "travelPurpose": "Leisure"
+        },
+        "description": "Get rooms and rates directly for a specific hotel without search token"
+      },
+      "price_check": {
+        "title": "Price Check API",
+        "method": "GET",
+        "endpoint": "{{DemoHotelURL}}/{{hotelId}}/{{token}}/price/recommendation/{{recommendationId}}",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/{hotelId}/{token}/price/recommendation/{recommendationId}",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "hotelId": {
+            "type": "path",
+            "required": true,
+            "description": "Hotel ID"
+          },
+          "token": {
+            "type": "path",
+            "required": true,
+            "description": "Search token"
+          },
+          "recommendationId": {
+            "type": "path",
+            "required": true,
+            "description": "Recommendation ID from rooms and rates response"
+          }
+        },
+        "description": "Validate current pricing for a specific recommendation before booking"
+      },
+      "book_init": {
+        "title": "Book Init API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/{{hotelId}}/{{token}}/bookinit",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/{hotelId}/{token}/bookinit",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "hotelId": {
+            "type": "path",
+            "required": true,
+            "description": "Hotel ID"
+          },
+          "token": {
+            "type": "path",
+            "required": true,
+            "description": "Search token"
+          }
+        },
+        "body_example": {
+          "rateIds": ["{{rateIds}}"],
+          "bookingRefId": "{{bookingRef}}",
+          "specialRequests": ["Need an early check-in"],
+          "roomsAllocations": [{
+            "roomid": "{{roomid}}",
+            "rateid": "{{rateid}}",
+            "guests": [{
+              "type": "Adult",
+              "title": "Mr",
+              "firstname": "John",
+              "lastname": "Doe",
+              "age": 25,
+              "email": "john.doe@mail.com"
+            }]
+          }],
+          "billingContact": {
+            "title": "Mr",
+            "firstName": "John",
+            "lastName": "Doe",
+            "age": 25,
+            "contact": {
+              "phone": "8383838383",
+              "email": "john.doe@mail.com"
+            }
+          },
+          "creditCard": {
+            "issuer": "VI",
+            "number": "4111111111111111",
+            "cvv": "999",
+            "nameoncard": "John Doe",
+            "expirymonth": "05",
+            "expiryyear": "2030"
+          }
+        },
+        "description": "Initialize booking process and validate booking details"
+      },
+      "book": {
+        "title": "Book API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/{{hotelId}}/{{token}}/book",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/{hotelId}/{token}/book",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "hotelId": {
+            "type": "path",
+            "required": true,
+            "description": "Hotel ID"
+          },
+          "token": {
+            "type": "path",
+            "required": true,
+            "description": "Search token"
+          }
+        },
+        "body_example": {
+          "rateIds": ["{{rateIds}}"],
+          "bookingRefId": "{{bookingRef}}",
+          "specialRequests": ["Need an early check-in"],
+          "roomsAllocations": [{
+            "roomid": "{{roomid}}",
+            "rateid": "{{rateid}}",
+            "guests": [{
+              "type": "Adult",
+              "title": "Mr",
+              "firstname": "John",
+              "lastname": "Doe",
+              "age": 25,
+              "email": "john.doe@mail.com"
+            }]
+          }],
+          "billingContact": {
+            "title": "Mr",
+            "firstName": "John",
+            "lastName": "Doe",
+            "age": 25,
+            "contact": {
+              "phone": "8383838383",
+              "email": "john.doe@mail.com"
+            }
+          },
+          "creditCard": {
+            "issuer": "VI",
+            "number": "4111111111111111",
+            "cvv": "999",
+            "nameoncard": "John Doe",
+            "expirymonth": "05",
+            "expiryyear": "2030"
+          }
+        },
+        "description": "Complete the hotel booking and create reservation"
+      },
+      "get_booking_details": {
+        "title": "Get Booking Details API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/getBookingDetails",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/getBookingDetails",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "body_example": {
+          "channelId": "{{channelId}}",
+          "bookingId": "{{bookingId}}"
+        },
+        "description": "Retrieve details of an existing booking"
+      },
+      "cancellation_fee": {
+        "title": "Cancellation Fee API",
+        "method": "GET",
+        "endpoint": "{{DemoHotelURL}}/bookingcancellationFee",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/bookingcancellationFee",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "id": {
+            "type": "query",
+            "required": true,
+            "description": "Booking ID to check cancellation fee for",
+            "example": "{{bookingId}}"
+          }
+        },
+        "description": "Get cancellation fee information for a booking before canceling"
+      },
+      "cancel": {
+        "title": "Cancel Booking API",
+        "method": "POST",
+        "endpoint": "{{DemoHotelURL}}/booking/{{bookingId}}/cancel",
+        "full_url": "https://nexus.prod.zentrumhub.com/api/hotel/booking/{bookingId}/cancel",
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "accountId": "{{accountId}}",
+          "customer-ip": "{{customer_ip}}",
+          "correlationId": "{{correlationId}}",
+          "apiKey": "{{apiKey}}"
+        },
+        "parameters": {
+          "bookingId": {
+            "type": "path",
+            "required": true,
+            "description": "The booking ID of the reservation to cancel"
+          }
+        },
+        "description": "Cancel an existing hotel booking using the booking ID",
+        "important_notes": [
+          "This is the CORRECT endpoint for canceling bookings",
+          "Uses booking ID in the path, not hotel ID or token",
+          "Different from Rooms and Rates API which uses /api/hotel/{hotelId}/roomsandrates/{token}",
+          "No request body required for cancellation"
+        ]
+      }
+    },
+    "workflows": {
+      "async_search_to_book": {
+        "title": "Async Search to Book Workflow",
+        "steps": [
+          "1. Autosuggest Location - Get location suggestions",
+          "2. Location Details - Get detailed location info",
+          "3. Search Init (Async) - Initialize search and get token",
+          "4. Search Results (Async) - Get hotel results using token",
+          "5. Rooms and Rates - Get detailed room/rate info",
+          "6. Price Check - Validate current pricing",
+          "7. Book Init - Initialize booking",
+          "8. Book - Complete reservation",
+          "9. Get Booking Details - Retrieve booking info",
+          "10. Cancel - Cancel booking if needed"
+        ]
+      },
+      "blocking_search_to_book": {
+        "title": "Blocking Search to Book Workflow",
+        "steps": [
+          "1. Autosuggest Location - Get location suggestions",
+          "2. Location Details - Get detailed location info", 
+          "3. Search (Blocking) - Get immediate search results",
+          "4. Rooms and Rates - Get detailed room/rate info",
+          "5. Price Check - Validate current pricing",
+          "6. Book Init - Initialize booking",
+          "7. Book - Complete reservation",
+          "8. Get Booking Details - Retrieve booking info",
+          "9. Cancel - Cancel booking if needed"
+        ]
+      },
+      "direct_room_listing": {
+        "title": "Direct Room Listing Workflow",
+        "steps": [
+          "1. Autosuggest Hotel - Get hotel suggestions",
+          "2. Direct Rooms and Rates - Get rooms directly for hotel",
+          "3. Price Check - Validate current pricing",
+          "4. Book Init - Initialize booking",
+          "5. Book - Complete reservation",
+          "6. Get Booking Details - Retrieve booking info",
+          "7. Cancel - Cancel booking if needed"
+        ]
+      }
+    },
+    "key_differences": {
+      "rooms_and_rates_vs_cancel": {
+        "rooms_and_rates": {
+          "endpoint": "/api/hotel/{hotelId}/roomsandrates/{token}",
+          "method": "POST",
+          "purpose": "Get room and rate details for a hotel",
+          "parameters": ["hotelId", "token"]
+        },
+        "cancel": {
+          "endpoint": "/api/hotel/booking/{bookingId}/cancel",
+          "method": "POST", 
+          "purpose": "Cancel an existing booking",
+          "parameters": ["bookingId"]
+        },
+        "important_note": "These are completely different APIs - do not confuse the endpoints!"
+      }
+    }
+  }
+}

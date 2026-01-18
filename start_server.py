@@ -2,8 +2,8 @@
 """Start script for Railway deployment"""
 import uvicorn
 
-# Port for Lovable frontend compatibility
-port = 8000
+# Hardcoded port
+port = 8080
 
 print(f"🚀 Starting ZentrumHub server on port {port}...")
 

@@ -201,16 +201,34 @@
     }
   ],
   "cancel_api": {
-    "title": "Cancel API",
-    "description": "The Cancel API is used for cancelling the reservations using the bookingId made via ZentrumHub booking API.",
+    "title": "Cancel Booking API",
+    "description": "The Cancel API is used for cancelling hotel reservations using the bookingId obtained from a successful booking made via ZentrumHub booking API.",
     "http_method": "POST",
     "endpoint": "{baseEndpoint}/api/hotel/booking/{bookingId}/cancel",
+    "full_example_url": "https://nexus.prod.zentrumhub.com/api/hotel/booking/12345/cancel",
     "path_parameters": {
       "bookingId": {
         "required": true,
-        "description": "The booking ID of the reservation to cancel"
+        "type": "string",
+        "description": "The unique booking ID of the reservation to cancel (obtained from booking response)"
       }
     },
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "accountId": "Your account ID",
+      "customer-ip": "Customer IP address",
+      "correlationId": "Unique correlation ID for tracking",
+      "apiKey": "Your API key"
+    },
+    "request_body": "No request body required",
+    "important_notes": [
+      "This endpoint is DIFFERENT from Rooms and Rates API",
+      "Rooms and Rates API: /api/hotel/{hotelId}/roomsandrates/{token}",
+      "Cancel API: /api/hotel/booking/{bookingId}/cancel",
+      "Uses bookingId (from booking response), NOT hotelId or search token",
+      "No request body is required for cancellation"
+    ],
+    "workflow_position": "Called after successful booking to cancel the reservation",
     "partial_cancellation": {
       "question": "In case of a multi-room booking, can I cancel specific rooms from the booking?",
       "answer": "No, we do not support partial booking cancellation."
@@ -245,5 +263,27 @@
         "message": "Your request failed due to an unknown error returned by the supplier. Please contact support team with the correlationId."
       }
     ]
+  },
+  "cancellation_fee_api": {
+    "title": "Cancellation Fee API",
+    "description": "Get cancellation fee information for a booking before proceeding with cancellation.",
+    "http_method": "GET",
+    "endpoint": "{baseEndpoint}/api/hotel/bookingcancellationFee?id={bookingId}",
+    "full_example_url": "https://nexus.prod.zentrumhub.com/api/hotel/bookingcancellationFee?id=12345",
+    "query_parameters": {
+      "id": {
+        "required": true,
+        "type": "string",
+        "description": "The booking ID to check cancellation fee for"
+      }
+    },
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "accountId": "Your account ID",
+      "customer-ip": "Customer IP address", 
+      "correlationId": "Unique correlation ID for tracking",
+      "apiKey": "Your API key"
+    },
+    "description": "Use this API before canceling to understand any fees that may apply"
   }
 }

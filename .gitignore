@@ -1,18 +1,12 @@
-node_modules/
-.env
-.env.local
-.env.*.local
-.DS_Store
-*.log
-npm-debug.log*
-.vscode/
-.idea/
-logs/
+# Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+*.so
 .Python
+env/
+venv/
+ENV/
 build/
 develop-eggs/
 dist/
@@ -25,21 +19,55 @@ parts/
 sdist/
 var/
 wheels/
+pip-wheel-metadata/
+share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-venv/
-ENV/
-env/
+MANIFEST
+
+# Virtual environments
 .venv
-.pytest_cache/
-.coverage
-htmlcov/
-.mypy_cache/
-.dmypy.json
-dmypy.json
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
 *.swp
 *.swo
 *~
-.tmp
-.cache
+.DS_Store
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Logging
+*.log
+logs/
+
+# Cache
+cache/
+.cache/
+
+# Dependencies
+node_modules/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+
+# Project specific
+*.pyc
+.env.example

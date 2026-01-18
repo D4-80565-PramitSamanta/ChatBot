@@ -6,6 +6,7 @@ import time
 from app.models.schemas import ChatRequest, ChatResponse, Source, ExplainRequest, ExplainResponse, FeedbackRequest, FeedbackResponse
 from app.services.rag_service import RAGService
 from app.utils.analytics import analytics
+from app.ingestion.embedder import DOCUMENT_STORE
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -24,7 +25,17 @@ async def health():
         "status": "ok",
         "service": "zentrumhub-chatbot",
         "version": "1.0.0",
-        "llm": "gemini-2.5-pro"
+        "llm": "gemini-2.5-pro",
+        "uploaded_documents": len(DOCUMENT_STORE)
+    }
+
+@router.get("/documents/status")
+async def documents_status():
+    """Check uploaded documents status"""
+    return {
+        "has_uploaded_documents": len(DOCUMENT_STORE) > 0,
+        "document_count": len(DOCUMENT_STORE),
+        "status": "ready" if DOCUMENT_STORE else "no_documents_uploaded"
     }
 
 @router.post("/chat", response_model=ChatResponse)
@@ -50,13 +61,14 @@ async def chat(request: ChatRequest):
         # Build sources with proper format
         sources = []
         for source_meta in result.get("sources", []):
-            # Get URL from metadata
-            url = source_meta.get("url", "https://docs-hotel.prod.zentrumhub.com")
             source_type = source_meta.get("source", "documentation")
-            title = source_meta.get("key", source_meta.get("title", "ZentrumHub API Documentation"))
+            title = source_meta.get("key", source_meta.get("title", "Documentation"))
             
             # Extract snippet from answer (first 150 chars)
             snippet = result["answer"][:150] + "..." if len(result["answer"]) > 150 else result["answer"]
+            
+            # Keep URL empty as per user request
+            url = ""
             
             sources.append(Source(
                 title=title,
@@ -65,8 +77,15 @@ async def chat(request: ChatRequest):
                 snippet=snippet
             ))
         
-        # If no sources, add default
-        if not sources and result.get("source_type") == "live_documentation":
+        # Add note if using uploaded documents
+        if DOCUMENT_STORE and not sources:
+            sources.append(Source(
+                title="Uploaded Documents",
+                section="uploaded_document",
+                url="",
+                snippet=result["answer"][:150] + "..." if len(result["answer"]) > 150 else result["answer"]
+            ))
+        elif not sources and result.get("source_type") == "live_documentation":
             sources.append(Source(
                 title="ZentrumHub Hotel API Documentation",
                 section="live_docs",

@@ -13,13 +13,13 @@
     "what is revenue management": 1,
     "hotelapi recommendation": 1,
     "what is totalrate and base rate": 2,
-    "what is totalrate": 1,
+    "what is totalrate": 2,
     "tell me about base rate and total rate": 1,
     "what is hotel engine": 1,
     "hotel booking engine": 1,
     "what is hotelapi": 1,
     "how should i integrate this hotel api in my system": 1,
-    "What does error 429 mean?": 1,
+    "What does error 429 mean?": 2,
     "How do I search for hotels?": 1,
     "How do I cancel booking?": 5,
     "what is totalrate?": 1,
@@ -40,7 +40,7 @@
     "what is publishedRate": 1,
     "what is search polling": 1,
     "what is baseRate": 1,
-    "what is blocking search": 2,
+    "what is blocking search": 3,
     "what is allGuestsInfoRequired": 1,
     "what is discounts?": 8,
     "what is discounts": 1,
@@ -56,7 +56,22 @@
     "what is additional charges?": 1,
     "How do I use the Blocking Search API Workflow?": 2,
     "How do I use the Blocking Search API Workflow": 2,
-    "In case of multiroom how can i handle cancellation policies in price response?": 1
+    "In case of multiroom how can i handle cancellation policies in price response?": 1,
+    "SCFBHJBDSHCDS": 1,
+    "DCDSCSCZCKDB NJBJHNMK.,JHKMB NM,": 1,
+    "DISABLE HOTELS": 1,
+    "WHAT IS PUBLISHED RATE": 1,
+    "WHAT IS TOTAL RATE": 1,
+    "WHAT IS THE USE OF REVENUE RULES": 1,
+    "How to cancel a reservation?": 2,
+    "how should i integrate zh connect api": 1,
+    "refer zh portal doc": 1,
+    "tell me about hotelapi": 1,
+    "explain me entire search to book flow": 3,
+    "what is room combination ?": 1,
+    "what is the use of facility id and faciltity group how do i use in my integration": 1,
+    "how do i apply markup on hotel id ?": 1,
+    "how should i apply markup?": 1
   },
   "client_query_counter": {
     "9f5fffa1-3cef-4a32-9d09-a65a5b86dee1": {
@@ -193,6 +208,35 @@
     },
     "blocking-search-test-2": {
       "How do I use the Blocking Search API Workflow": 1
+    },
+    "77058871-f386-4e77-82d1-e8d28959382c": {
+      "What does error 429 mean?": 1,
+      "SCFBHJBDSHCDS": 1,
+      "DCDSCSCZCKDB NJBJHNMK.,JHKMB NM,": 1,
+      "DISABLE HOTELS": 1,
+      "WHAT IS PUBLISHED RATE": 1,
+      "WHAT IS TOTAL RATE": 1,
+      "WHAT IS THE USE OF REVENUE RULES": 1,
+      "How to cancel a reservation?": 1,
+      "how should i integrate zh connect api": 1,
+      "refer zh portal doc": 1,
+      "tell me about hotelapi": 1,
+      "explain me entire search to book flow": 1
+    },
+    "test-flow": {
+      "explain me entire search to book flow": 1
+    },
+    "test": {
+      "How to cancel a reservation?": 1
+    },
+    "ca4a9b71-4163-4b94-b5c8-09c2153a89ab": {
+      "explain me entire search to book flow": 1,
+      "what is blocking search": 1,
+      "what is totalrate": 1,
+      "what is room combination ?": 1,
+      "what is the use of facility id and faciltity group how do i use in my integration": 1,
+      "how do i apply markup on hotel id ?": 1,
+      "how should i apply markup?": 1
     }
   },
   "unanswered_counter": {
@@ -305,6 +349,21 @@
       "count": 1,
       "first_seen": "2026-01-17T12:37:37.213088",
       "last_seen": "2026-01-17T12:37:37.213088"
+    },
+    "SCFBHJBDSHCDS": {
+      "count": 1,
+      "first_seen": "2026-01-17T13:33:26.094868",
+      "last_seen": "2026-01-17T13:33:26.094868"
+    },
+    "DCDSCSCZCKDB NJBJHNMK.,JHKMB NM,": {
+      "count": 1,
+      "first_seen": "2026-01-17T13:33:39.395362",
+      "last_seen": "2026-01-17T13:33:39.395362"
+    },
+    "explain me entire search to book flow": {
+      "count": 1,
+      "first_seen": "2026-01-17T13:58:42.501533",
+      "last_seen": "2026-01-17T13:58:42.501533"
     }
   },
   "feedback_data": [
@@ -345,5 +404,5 @@
       "timestamp": "2026-01-16T19:46:04.009Z"
     }
   ],
-  "last_updated": "2026-01-17T12:42:50.560702"
+  "last_updated": "2026-01-17T14:16:00.280142"
 }

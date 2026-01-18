@@ -5,6 +5,7 @@ from app.config import config
 from app.llm.llm_client import LLMClient
 from app.services.doc_fetcher import DocumentationFetcher
 from app.services.cache_service import CacheService
+from app.ingestion.embedder import DOCUMENT_STORE, search_documents
 
 
 class RAGService:
@@ -14,6 +15,14 @@ class RAGService:
         self.llm_client = llm_client
         self.doc_fetcher = DocumentationFetcher()
         self.cache_service = CacheService()
+        
+        # Initialize vector store for knowledge base
+        from app.rag.vector_store import vector_store
+        self.vector_store = vector_store
+        
+        # Load documents into vector store at startup
+        self._load_documents()
+        
         print("✓ RAG Service initialized - HYBRID mode with caching enabled")
     
     def _load_documents(self):
@@ -39,6 +48,29 @@ class RAGService:
                             "title": key
                         })
             
+            # Load Postman collection knowledge base
+            try:
+                with open('postman-collection-knowledge.json', 'r', encoding='utf-8') as f:
+                    postman_kb = json.load(f)
+                    for key, value in postman_kb.items():
+                        if isinstance(value, dict):
+                            title = value.get('title', key)
+                            text = f"{title}\n{json.dumps(value, indent=2)}"
+                            self.vector_store.add_document(text, {
+                                "source": "postman_collection",
+                                "key": key,
+                                "title": title
+                            })
+                        else:
+                            text = f"{key}\n{json.dumps(value, indent=2)}"
+                            self.vector_store.add_document(text, {
+                                "source": "postman_collection",
+                                "key": key,
+                                "title": key
+                            })
+            except FileNotFoundError:
+                print("⚠️  Postman collection knowledge base not found")
+            
             # Load rooms and rates documentation
             try:
                 with open('knowledge-base-rooms-rates.json', 'r', encoding='utf-8') as f:
@@ -60,269 +92,124 @@ class RAGService:
                                 "title": key
                             })
             except FileNotFoundError:
-                pass
+                print("⚠️  Rooms and rates knowledge base not found")
             
-            print(f"✓ Loaded {len(self.vector_store.documents)} documents")
+            # Load extended knowledge base
+            try:
+                with open(config.KNOWLEDGE_BASE_EXTENDED_PATH, 'r', encoding='utf-8') as f:
+                    ext_kb = json.load(f)
+                    for key, value in ext_kb.items():
+                        if isinstance(value, dict):
+                            title = value.get('title', key)
+                            text = f"{title}\n{json.dumps(value, indent=2)}"
+                            self.vector_store.add_document(text, {
+                                "source": "extended_knowledge_base",
+                                "key": key,
+                                "title": title
+                            })
+                        else:
+                            text = f"{key}\n{json.dumps(value, indent=2)}"
+                            self.vector_store.add_document(text, {
+                                "source": "extended_knowledge_base",
+                                "key": key,
+                                "title": key
+                            })
+            except FileNotFoundError:
+                print("⚠️  Extended knowledge base not found")
+            
+            print(f"✓ Loaded {len(self.vector_store.documents)} documents into vector store")
         except Exception as e:
             print(f"✗ Error loading documents: {e}")
     
-    def _search_local_knowledge_base(self, question: str) -> List[Dict[str, Any]]:
+    def retrieve_context(self, question: str) -> List[Dict[str, Any]]:
+        """Retrieve relevant documents for the question
+        
+        Priority:
+        1. Search in uploaded documents (DOCUMENT_STORE) first
+        2. Fall back to knowledge base files
         """
-        NO RULES, NO SCORES - SEARCH EVERYWHERE
-        """
-        question_lower = question.lower()
+        context_docs = []
         
-        # Extract key terms from the question (more flexible)
-        search_terms = []
-        
-        # Remove common words and extract meaningful terms
-        words = question_lower.replace('what is ', '').replace('how do i ', '').replace('?', '').strip().split()
-        meaningful_words = [w for w in words if w not in ['the', 'a', 'an', 'and', 'or', 'but', 'use', 'do', 'i']]
-        
-        # Add the full cleaned question as one search term
-        full_term = ' '.join(meaningful_words)
-        search_terms.append(full_term)
-        
-        # Add individual meaningful words
-        search_terms.extend(meaningful_words)
-        
-        results = []
-        
-        # Search ALL knowledge base files
-        kb_files = [
-            'knowledge-base.json',
-            'knowledge-base-extended.json', 
-            'knowledge-base-dynamic.json',
-            'knowledge-base-rooms-rates.json',
-            'data/knowledge-base.json',
-            'data/knowledge-base-extended.json',
-            'data/complete-documentation.json'
-        ]
-        
-        print(f"🔍 SEARCHING EVERYWHERE for terms: {search_terms}")
-        
-        for kb_file in kb_files:
-            try:
-                with open(kb_file, 'r', encoding='utf-8') as f:
-                    kb_data = json.load(f)
-                    
-                    # Handle nested structures
-                    if kb_file == 'data/complete-documentation.json' and 'documentation' in kb_data:
-                        kb_data = kb_data['documentation']
-                    
-                    for key, value in kb_data.items():
-                        if not isinstance(value, dict):
-                            continue
-                            
-                        title = value.get('title', key)
-                        content = json.dumps(value, indent=2)
-                        content_lower = content.lower()
-                        
-                        # FLEXIBLE SEARCH: Check if ANY search term appears in content
-                        found_match = False
-                        for term in search_terms:
-                            if term in content_lower:
-                                found_match = True
-                                break
-                        
-                        if found_match:
-                            print(f"✅ FOUND match in {key}")
-                            results.append({
-                                'key': key,
-                                'title': title,
-                                'content': content,
-                                'file': kb_file
-                            })
-                            
-            except (FileNotFoundError, json.JSONDecodeError) as e:
-                print(f"✗ Error loading {kb_file}: {e}")
-                continue
-        
-        print(f"📚 Found {len(results)} total matches")
-        return results
-    
-    def _emergency_search_everywhere(self, search_term: str) -> List[Dict[str, Any]]:
-        """
-        EMERGENCY SEARCH: Search EVERY SINGLE FILE in the solution for the search term
-        SIMPLE RULE: If the term appears anywhere, include it
-        """
-        import os
-        
-        results = []
-        
-        # SEARCH ALL JSON FILES IN THE ENTIRE SOLUTION
-        json_files = []
-        for root, dirs, files in os.walk('.'):
-            for file in files:
-                if file.endswith('.json'):
-                    json_files.append(os.path.join(root, file))
-        
-        print(f"🔍 EMERGENCY SEARCH: Found {len(json_files)} JSON files to search")
-        
-        for file_path in json_files:
-            try:
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                    
-                    # Check if our search term appears ANYWHERE in this file
-                    if search_term in content.lower():
-                        print(f"🎯 FOUND '{search_term}' in {file_path}")
-                        
-                        # Try to parse as JSON and extract relevant sections
-                        try:
-                            data = json.loads(content)
-                            
-                            # Search through all keys and values
-                            for key, value in self._recursive_search(data, search_term):
-                                results.append({
-                                    'key': f"EMERGENCY_FIND_{key}",
-                                    'title': f"Found in {file_path}",
-                                    'content': json.dumps(value, indent=2),
-                                    'score': 100,  # All emergency finds get equal score
-                                    'file': file_path
-                                })
-                                
-                        except json.JSONDecodeError:
-                            # If not valid JSON, just include the raw content
-                            results.append({
-                                'key': f"EMERGENCY_RAW_{os.path.basename(file_path)}",
-                                'title': f"Raw content from {file_path}",
-                                'content': content,
-                                'score': 100,
-                                'file': file_path
-                            })
-                            
-            except Exception as e:
-                print(f"⚠️ Error searching {file_path}: {e}")
-                continue
-        
-        if results:
-            print(f"🚨 EMERGENCY SEARCH SUCCESSFUL: Found {len(results)} matches!")
-        else:
-            print(f"💀 EMERGENCY SEARCH FAILED: '{search_term}' not found anywhere in solution")
+        # First, check if we have uploaded documents
+        if DOCUMENT_STORE:
+            # Search in uploaded documents
+            uploaded_results = search_documents(question, config.TOP_K_DOCUMENTS)
+            for result in uploaded_results:
+                doc_text = result.get('text', '')
+                metadata = result.get('metadata', {})
+                
+                # Format the document with metadata context
+                formatted_doc = {
+                    'text': doc_text,
+                    'metadata': {
+                        **metadata,
+                        'source': 'uploaded_document',
+                        'type': metadata.get('doc_type', 'document')
+                    },
+                    'source': 'uploaded_document'
+                }
+                context_docs.append(formatted_doc)
             
-        return results
-    
-    def _recursive_search(self, data, search_term, path=""):
-        """
-        Recursively search through nested JSON data for the search term
-        """
-        matches = []
-        
-        if isinstance(data, dict):
-            for key, value in data.items():
-                current_path = f"{path}.{key}" if path else key
-                
-                # Check if key matches our search term
-                if search_term in key.lower():
-                    matches.append((current_path, {key: value}))
-                
-                # Check if value contains our search term
-                if isinstance(value, str) and search_term in value.lower():
-                    matches.append((current_path, {key: value}))
-                
-                # Recurse into nested structures
-                matches.extend(self._recursive_search(value, search_term, current_path))
-                
-        elif isinstance(data, list):
-            for i, item in enumerate(data):
-                current_path = f"{path}[{i}]" if path else f"[{i}]"
-                matches.extend(self._recursive_search(item, search_term, current_path))
-                
-        elif isinstance(data, str) and search_term in data.lower():
-            matches.append((path, data))
+            print(f"  → Retrieved {len(uploaded_results)} documents from uploaded store")
             
-        return matches
+            # If we have enough results from uploaded docs, return them
+            if len(context_docs) >= config.TOP_K_DOCUMENTS:
+                return context_docs[:config.TOP_K_DOCUMENTS]
+        
+        # Fall back to knowledge base search
+        remaining_needed = config.TOP_K_DOCUMENTS - len(context_docs)
+        if remaining_needed > 0:
+            kb_results = self.vector_store.search(question, remaining_needed)
+            context_docs.extend(kb_results)
+            print(f"  → Retrieved {len(kb_results)} documents from knowledge base")
+        
+        return context_docs
     
     def build_prompt(self, question: str, context_docs: List[Dict[str, Any]]) -> str:
         """Build enhanced prompt for LLM with retrieved context"""
-        context = "\n\n---\n\n".join([
-            f"[Document {i + 1}]\n{doc['text']}"
-            for i, doc in enumerate(context_docs)
-        ])
+        # Format context WITHOUT source labels - just the raw content
+        context_parts = []
+        for doc in context_docs:
+            doc_text = doc.get('text', '')
+            context_parts.append(doc_text)
         
-        prompt = f"""You are a ZentrumHub Hotel API expert assistant. Your role is to provide accurate, detailed, and actionable answers about the ZentrumHub Hotel API based on the official documentation.
+        context = "\n\n---\n\n".join(context_parts)
+        
+        prompt = f"""You are a helpful assistant. Your role is to provide accurate, detailed answers based on the provided documentation.
 
 CONTEXT - RELEVANT DOCUMENTATION:
 {context}
 
 USER QUESTION: {question}
 
-CRITICAL INSTRUCTIONS:
+IMPORTANT INSTRUCTIONS:
 
-1. ACCURACY & COMPLETENESS:
+1. ANSWER NATURALLY:
+   - Provide a clear, direct answer to the user's question
+   - Do NOT mention sources, document names, or references like "[UPLOADED DOCUMENT]" in your answer
+   - Do NOT reference where the information came from
+   - Answer as if you are speaking from general knowledge based on the provided documentation
+   - Keep the answer focused and conversational
+
+2. ACCURACY & COMPLETENESS:
    - Answer ONLY using information from the documentation above
-   - If information is not in the documentation, clearly state: "This information is not available in the current documentation"
+   - If information is not in the documentation, clearly state: "This information is not available in the provided documentation"
    - Never make assumptions or provide information not explicitly stated in the docs
 
-2. STRUCTURE YOUR ANSWER:
+3. ANSWER FORMAT:
    - Start with a clear, direct answer to the question
-   - Provide complete API details in this order:
-     * API Name and Purpose
-     * HTTP Method (GET, POST, etc.)
-     * Full Endpoint URL with placeholders
-     * Required Parameters (with data types and descriptions)
-     * Optional Parameters (with data types and descriptions)
-     * Request Body Fields (if applicable, with complete field details)
-     * Response Details (structure and fields)
-     * Error Codes (if applicable)
-   - Include practical examples or use cases when available
+   - Provide details, examples, or context as needed
+   - Use bullet points for lists
+   - Use code blocks for API endpoints and JSON examples
+   - Use blockquotes for important notes or warnings
+   - Keep the answer well-structured and easy to read
 
-3. FIELD-LEVEL DETAILS (CRITICAL):
-   - When the documentation includes API reference specifications, provide COMPLETE field details:
-     * Field name
-     * Data type (string, integer, boolean, array, object)
-     * Required or optional
-     * Description and purpose
-     * Valid values or constraints
-     * Example values
-   - For request bodies, show the complete JSON structure with all fields
-   - Explain nested objects and arrays clearly
-
-4. FORMATTING REQUIREMENTS:
-   - Use **bold** for API names, important terms, and field names
-   - Use `code blocks` for:
-     * Endpoints: `POST /api/v1/hotels/{{hotel_id}}/rooms`
-     * Parameters: `searchResponseToken`, `hotel_id`
-     * Field names: `rateCombinabilityType`, `allGuestInfoRequired`
-     * JSON structures and examples
-   - Use bullet points (•) for lists
-   - Use numbered lists for sequential steps
-   - Use > blockquotes for important notes or warnings
-
-5. REQUEST/RESPONSE EXAMPLES:
-   - When available, include complete request body examples
-   - Show response structure with field descriptions
-   - Explain what each field means and when to use it
-   - Include data type information for all fields
-
-6. SPECIFIC GUIDELINES:
-   - For "rooms and rates" queries: Focus on Get Rooms and Rates API or Direct Rooms and Rates API
-   - For "booking" queries: Focus on Book API details with complete request body
-   - For "cancel" queries: Focus on Cancel API details
-   - For "search" queries: Focus on Search API details
-   - For "hotel content" or "static content" queries: Focus on Static Content API
-   - For "field" or "parameter" queries: Provide detailed field specifications from reference docs
-   - Always include error codes when discussing APIs
-
-7. EXAMPLES & USE CASES:
-   - When available, include practical examples from the documentation
-   - Explain when to use one API vs another (e.g., Direct Rooms vs Get Rooms)
-   - Mention related APIs that might be useful
-   - Show complete request/response cycles
-
-8. TONE & STYLE:
+4. TONE:
    - Be professional but conversational
-   - Use clear, simple language
-   - Avoid jargon unless it's from the API documentation
+   - Avoid technical jargon unless necessary
    - Be helpful and anticipate follow-up questions
 
-9. QUALITY CHECKS:
-   - Ensure all endpoints are complete and accurate
-   - Verify HTTP methods are correct
-   - Double-check parameter names match the documentation
-   - Confirm error codes are accurate
-   - Validate field names and data types
+IMPORTANT: Do NOT include any references to document sources, section names, or document IDs in your answer.
 
 ANSWER (provide your response below):"""
         
@@ -392,105 +279,82 @@ PROVIDE YOUR ERROR EXPLANATION:"""
         
         return prompt
     
-    def _is_not_found_response(self, answer: str) -> bool:
-        """
-        Check if the answer indicates information was not found
-        
-        Returns True if the answer contains phrases indicating missing information
-        """
-        not_found_phrases = [
-            "not available in the current documentation",
-            "not mentioned",
-            "not defined",
-            "not found",
-            "information is not available",
-            "does not contain",
-            "is not provided",
-            "not detailed",
-            "not specified",
-            "not included in the documentation"
-        ]
-        
-        answer_lower = answer.lower()
-        return any(phrase in answer_lower for phrase in not_found_phrases)
-    
     async def generate_answer(self, question: str) -> Dict[str, Any]:
         """
         Complete RAG pipeline - HYBRID mode with caching
         
-        Flow:
+        Priority:
         1. Check response cache first
-        2. Check local knowledge base files with improved scoring
-        3. If no good match, fetch from live documentation (with doc caching)
+        2. If cache miss, check for uploaded documents
+        3. If no uploaded documents, fetch from live documentation
         4. Generate answer and cache it
-        5. Return cached or fresh response
         """
         # Check response cache first
         cached_response = self.cache_service.get_response(question, "question")
         if cached_response:
             return cached_response
         
-        print(f"🔍 Searching for: {question}")
+        # First, try to retrieve from uploaded documents or knowledge base
+        context_docs = self.retrieve_context(question)
         
-        # First, search local knowledge base files with improved scoring
-        local_docs = self._search_local_knowledge_base(question)
+        # If we have documents from uploaded store or knowledge base, use them
+        if context_docs:
+            print(f"✓ Using {len(context_docs)} retrieved documents")
+            
+            # Build prompt with retrieved context
+            prompt = self.build_prompt(question, context_docs)
+            
+            # Generate answer using Gemini 2.5 Pro
+            answer = await self.llm_client.generate(prompt)
+            
+            # Prepare response
+            response = {
+                "answer": answer,
+                "confidence": "high",
+                "sources": [doc.get("metadata", {}) for doc in context_docs],
+                "relevant_docs": len(context_docs),
+                "source_type": "uploaded_or_knowledge_base"
+            }
+            
+            # Cache the response
+            self.cache_service.set_response(question, response, "question")
+            
+            return response
         
-        # ALWAYS use local knowledge base if ANY results found
-        if local_docs:
-            print(f"✓ Using all found documents: {len(local_docs)} matches")
-            
-            # Use ALL results for context
-            context_docs = []
-            for doc in local_docs:
-                context_docs.append({
-                    "text": f"{doc['title']}\n{doc['content']}",
-                    "metadata": {
-                        "source": "local_knowledge_base",
-                        "file": doc['file'],
-                        "title": doc['title'],
-                        "key": doc['key']
-                    }
-                })
-            
-            source_type = "local_knowledge_base"
+        # Fallback: Fetch from live documentation if no uploaded documents
+        print(f"🔍 No uploaded documents found, fetching from live documentation...")
+        
+        cached_doc = self.cache_service.get_documentation(question)
+        if cached_doc:
+            live_doc = cached_doc
         else:
-            # Fallback to live documentation
-            print(f"📚 No good local match, fetching live documentation")
-            
-            # Check documentation cache
-            cached_doc = self.cache_service.get_documentation(question)
-            if cached_doc:
-                live_doc = cached_doc
-            else:
-                # Fetch from live documentation
-                live_doc = await self.doc_fetcher.fetch_documentation(question)
-                if live_doc:
-                    # Cache the documentation
-                    self.cache_service.set_documentation(question, live_doc)
-            
-            if not live_doc:
-                response = {
-                    "answer": "I couldn't find relevant documentation. Please ensure the question is about ZentrumHub Hotel API or visit https://docs-hotel.prod.zentrumhub.com/docs directly.",
-                    "confidence": "low",
-                    "sources": [],
-                    "relevant_docs": 0,
-                    "source_type": "none"
-                }
-                return response
-            
-            print(f"✓ Using live documentation: {live_doc['title']} from {live_doc['url']}")
-            
-            # Use documentation as context
-            context_docs = [{
-                "text": f"{live_doc['title']}\n{live_doc['content']}",
-                "metadata": {
-                    "source": "live_docs",
-                    "url": live_doc['url'],
-                    "title": live_doc['title']
-                }
-            }]
-            
-            source_type = "live_documentation"
+            # Fetch from live documentation
+            live_doc = await self.doc_fetcher.fetch_documentation(question)
+            if live_doc:
+                # Cache the documentation
+                self.cache_service.set_documentation(question, live_doc)
+        
+        if not live_doc:
+            response = {
+                "answer": "I couldn't fetch the latest documentation. Please ensure the question is about ZentrumHub Hotel API or visit https://docs-hotel.prod.zentrumhub.com/docs directly.",
+                "confidence": "low",
+                "sources": [],
+                "relevant_docs": 0,
+                "source_type": "none"
+            }
+            return response
+        
+        print(f"✓ Using documentation: {live_doc['title']} from {live_doc['url']}")
+        
+        # Use documentation as context
+        context_docs = [{
+            "text": f"{live_doc['title']}\n{live_doc['content']}",
+            "metadata": {
+                "source": "live_docs",
+                "url": live_doc['url'],
+                "title": live_doc['title']
+            }
+        }]
         
         # Build prompt with context
         prompt = self.build_prompt(question, context_docs)
@@ -498,27 +362,16 @@ PROVIDE YOUR ERROR EXPLANATION:"""
         # Generate answer using Gemini 2.5 Pro
         answer = await self.llm_client.generate(prompt)
         
-        # Check if this is a "not found" response - don't cache these
-        if self._is_not_found_response(answer):
-            print(f"⚠️ Not caching 'not found' response for: {question}")
-            return {
-                "answer": answer,
-                "confidence": "low",  # Set confidence to low for not found responses
-                "sources": [doc.get("metadata", {}) for doc in context_docs],
-                "relevant_docs": len(context_docs),
-                "source_type": source_type
-            }
-        
         # Prepare response
         response = {
             "answer": answer,
             "confidence": "high",
             "sources": [doc.get("metadata", {}) for doc in context_docs],
             "relevant_docs": len(context_docs),
-            "source_type": source_type
+            "source_type": "hybrid_cached" if cached_doc else "live_documentation"
         }
         
-        # Cache the response (only if it's not a "not found" response)
+        # Cache the response
         self.cache_service.set_response(question, response, "question")
         
         return response
@@ -564,18 +417,7 @@ PROVIDE YOUR ERROR EXPLANATION:"""
         # Generate explanation using Gemini 2.5 Pro
         answer = await self.llm_client.generate(prompt)
         
-        # Check if this is a "not found" response - don't cache these
-        if self._is_not_found_response(answer):
-            print(f"⚠️ Not caching 'not found' error explanation for: {error_content}")
-            return {
-                "answer": answer,
-                "confidence": "low",  # Set confidence to low for not found responses
-                "sources": [doc.get("metadata", {}) for doc in context_docs],
-                "relevant_docs": len(context_docs),
-                "source_type": "live_documentation"
-            }
-        
-        # Return response (only cache if it's not a "not found" response)
+        # Return response
         return {
             "answer": answer,
             "confidence": "high",

@@ -1,0 +1,78 @@
+# Default values for docpilot
+# This is a YAML-formatted file.
+
+# Namespace configuration
+namespace: default
+
+replicaCount: 1
+
+image:
+  repository: $ecr/docpilot
+  tag: $version
+  pullPolicy: Always
+
+nameOverride: ""
+fullnameOverride: "docpilot"
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+# Istio Configuration
+istio:
+  gateway:
+    hosts:
+      - "docpilot.travel.zentrumhub.com"
+
+resources:
+  limits:
+    cpu: 250m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+env:
+  PORT: "8080"
+  DEBUG: "false"
+  HOST: "0.0.0.0"
+
+# Secrets - create a secret separately with your API keys
+secrets:
+  GEMINI_API_KEY: "" 
+
+probes:
+  liveness:
+    path: /api/health
+    initialDelaySeconds: 30
+    timeoutSeconds: 5
+    periodSeconds: 15
+  readiness:
+    path: /api/health
+    initialDelaySeconds: 5
+    timeoutSeconds: 3
+    periodSeconds: 10
